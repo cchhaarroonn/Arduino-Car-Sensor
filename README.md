@@ -1,56 +1,42 @@
-# Car Sensor using Arduino Uno and HC-SR04 Ultrasonic Sensor
+# Ultrasonic proximity indicator
 
-This project implements a car sensor using an Arduino Uno, HC-SR04 ultrasonic sensor, LED, and piezo buzzer. The sensor detects the distance between the car and any object behind (of any material doesn't have to be only metal) it and provides visual and audible warnings if the car gets too close to an obstacle.
+**Arduino Uno · HC-SR04 · LED · Piezo buzzer**
 
-## Components
+Move a flat object toward the sensor. At a calculated distance of **125 cm or less**, the LED lights up and the buzzer sounds. Move the object away and both outputs switch off.
 
-- Arduino Uno
-- HC-SR04 Ultrasonic Sensor
-- Breadboard (Easier to wire everything)
-- LED
-- Piezo Buzzer
-- Jumper Wires
+[Watch the prototype](https://user-images.githubusercontent.com/90192366/225454441-dff82d21-24fa-4bef-abcd-c132847b1577.mp4) · [Read the sketch](code.cpp)
 
-## Scheme & Showcase
+![Arduino Uno breadboard layout with ultrasonic sensor, LED and buzzer](https://user-images.githubusercontent.com/90192366/225453772-f2bc4265-647c-4dd5-9eed-ba8605661f4c.png)
 
-![image](https://user-images.githubusercontent.com/90192366/225453772-f2bc4265-647c-4dd5-9eed-ba8605661f4c.png)
-https://user-images.githubusercontent.com/90192366/225454441-dff82d21-24fa-4bef-abcd-c132847b1577.mp4
+## Wiring and upload
 
-# Instructions
+Use a breadboard, jumper wires, an LED with a series resistor and a passive piezo buzzer. Disconnect power before wiring. Connect the sensor to the Uno's 5 V and GND and use a common ground for the outputs.
 
-## Hardware
+| Uno pin | Component | Direction at the Uno |
+| --- | --- | --- |
+| D2 | HC-SR04 TRIG | Output |
+| D3 | HC-SR04 ECHO | Input |
+| D4 | LED through a current-limiting resistor | Output |
+| D5 | Piezo buzzer | Output |
 
-1. LED & Piezo have to be connected to ground and one of the digital pins on Arduino board so that we can manipulate with them
-2. HC-SR04 Ultrasonic Sensor has to be connected to VCC pin and ground pin so it can work properly since it is active sensor. Other two pins "TRIG" and "ECHO" have to be connected to one of digital pins from Arduino board
+Create a new Arduino IDE sketch, replace its contents with [code.cpp](code.cpp), select the Uno and its serial port, and upload. The program initializes serial at 9600 baud but does not print readings.
 
-For easier wiring and connecting I highly suggest using breadboard!
+## From echo to alert
 
+1. The sketch drives TRIG high for 5 microseconds and measures the HIGH pulse on ECHO using `pulseIn`.
+2. It divides the duration in microseconds by 29, then by 2 to account for the round trip. Integer arithmetic discards the fractional part before assignment to the distance variable.
+3. A reading at or below the threshold turns on D4 and requests a 100 Hz tone for 125 ms. Each qualifying loop can retrigger the tone.
 
-## Software
+## Bench checks
 
-1. Install the Arduino IDE on your computer if you haven't already done so.
-2. Open the Arduino IDE and create a new project.
-3. Copy and paste the code from the code.cpp from this repository to your IDE.
-4. Upload the sketch to the Arduino Uno board.
+| Test | Expected behavior |
+| --- | --- |
+| Flat target about 80 cm away | LED on and tone active |
+| Flat target about 160 cm away | LED off and tone stopped |
+| No echo before timeout | A zero reading triggers the alert |
 
+To change the threshold, edit `distance <= 125` in the loop. If the alarm stays on, check the TRIG and ECHO connections and inspect the raw duration before adjusting the threshold.
 
-## Usage
+**Prototype limitation** — A missing echo looks like a nearby object. This is a bench demonstration. Do not rely on it for vehicle safety.
 
-1. Power on the Arduino Uno board.
-2. Place the HC-SR04 sensor at the rear of the car.
-3. When the car is in reverse, the sensor will detect the distance between the car and any object behind it.
-4. If the distance is less than a certain threshold (default is 20cm), the LED will light up and the piezo buzzer will produce a warning sound.
-5. As the car gets closer to the obstacle, the frequency of the piezo buzzer sound will increase to indicate the proximity to the obstacle.
-
-## Note
-
-Distance can be changed from the code to closer range. Current distance between car and object has to be equal or less to 125cm. You can change exact distance (in centimeters) on line 26 in the if statement.
-
-## Troubleshooting
-
-1. If the LED does not light up or the piezo buzzer does not produce a sound, check your wiring connections and make sure the components are properly connected to the    Arduino Uno.
-2. If the sensor readings are incorrect or unstable, make sure the sensor is properly positioned and there are no obstructions in front of it.
-
-## Credits
-
-This project was inspired by the HC-SR04 example project in the Arduino IDE and modified to include a visual and audible warning system. The code was written by charon.
+Adapted by charon from an Arduino ultrasonic sensor example.
